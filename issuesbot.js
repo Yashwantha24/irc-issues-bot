@@ -105,7 +105,10 @@ function IssuesBot(client, channel, repo) {
     });
     this.listener = (from, message) => {
         if(!this.ignoredUsers.includes(from)) {
-            const pattern = /(?:^|\s|(\b[a-zA-Z0-9-]+\/[^#/]+))#([1-9]\d*)\b/g,
+            // NOTE: \b# is avoided here because \b only matches between a word char and a
+            // non-word char. Since # is not a word char, \b# fails at line start.
+            // The outer (?:^|\s|...) already anchors the match correctly.
+            const pattern = /(?:^|\s|([a-zA-Z0-9-]+\/[^#/]+))#([1-9]\d*)\b/g,
                 issueLinkPattern = /\bhttps?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/(?:issues|pull)\/([1-9]\d*)\b/g,
                 foundIssues = [];
             if(pattern.test(message)) {

@@ -38,6 +38,27 @@ The bot recognizes the following issues patterns (if the issues bot is activated
 - `freaktechnik/irc-issues-bot#5`: Issue #5 for [freaktechnik/irc-issues-bot](https://github.com/freaktechnik/irc-issues-bot)
 - `https://github.com/freaktechnik/irc-issues-bot/issues/5`: Issue #5 for [freaktechnik/irc-issues-bot](https://github.com/freaktechnik/irc-issues-bot)
 
+Bug Fixes
+---------
+
+### `\b#` not matching at the beginning of a line
+
+The bot uses a regular expression to detect GitHub issue references like `#42` or `owner/repo#42` in IRC messages.
+
+Previously, the pattern used `\b` (word boundary) inside the repo capture group. `\b` requires a transition between a word character (`[a-zA-Z0-9_]`) and a non-word character. Since `#` is **not** a word character, `\b#` will always fail when `#` appears at the very start of a line or after a space.
+
+**Fix:** Removed `\b` from inside the repo capture group. The outer `(?:^|\s|...)` alternation already correctly anchors the match for both line-start and whitespace-preceded cases.
+
+```
+// Before (buggy):
+/(?:^|\s|(\b[a-zA-Z0-9-]+\/[^#/]+))#([1-9]\d*)\b/g
+
+// After (fixed):
+/(?:^|\s|([a-zA-Z0-9-]+\/[^#/]+))#([1-9]\d*)\b/g
+```
+
+This ensures `#channel` and `join #channel` are both correctly detected.
+
 IssuesBot
 ---------
 issuesbot.js exports the IssuesBot object, which requires an irc.Client plus a repo spec in the form of "owner/repo" as arguments.
